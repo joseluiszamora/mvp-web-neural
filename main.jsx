@@ -1,10 +1,22 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Plus } from 'lucide-react';
-import { motion } from 'motion/react';
+import { CreditCard, Pause, Play, Plus, SlidersHorizontal, Smartphone, X } from 'lucide-react';
+import { motion, MotionConfig, useReducedMotion } from 'motion/react';
 import './styles.css';
 
 const EASE = [0.16, 1, 0.3, 1];
+const contactEmail = import.meta.env.VITE_CONTACT_EMAIL?.trim();
+const navigation = [
+  { id: 'top', label: 'Home' },
+  { id: 'features', label: 'Features' },
+  { id: 'how-it-works', label: 'How It Works' },
+  { id: 'about', label: 'About' },
+  { id: 'faq', label: 'FAQ' },
+];
+
+if (contactEmail) {
+  navigation.push({ id: 'contact', label: 'Contact' });
+}
 
 function BrandMark() {
   return (
@@ -34,6 +46,21 @@ function GridMark() {
 }
 
 function Navbar() {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef(null);
+  const buttonRef = useRef(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    function closeOnOutsideClick(event) {
+      if (!menuRef.current.contains(event.target)) setIsOpen(false);
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [isOpen]);
+
   return (
     <motion.nav
       className="navbar"
@@ -48,10 +75,40 @@ function Navbar() {
           <span className="brand-name">NeuralKinetics</span>
         </a>
 
-        <button className="menu-button" type="button">
-          <span className="menu-icon"><Plus size={12} strokeWidth={3} /></span>
-          <span>Menu</span>
-        </button>
+        <div
+          className="menu"
+          ref={menuRef}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && isOpen) {
+              setIsOpen(false);
+              buttonRef.current.focus();
+            }
+          }}
+        >
+          <button
+            className="menu-button"
+            type="button"
+            ref={buttonRef}
+            aria-controls="site-menu"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((open) => !open)}
+          >
+            <span className="menu-icon" aria-hidden="true">
+              {isOpen ? <X size={14} /> : <Plus size={14} />}
+            </span>
+            <span>Menu</span>
+          </button>
+          <ul className="menu-panel" id="site-menu" hidden={!isOpen}>
+            {navigation.map(({ id, label }) => (
+              <li key={id}>
+                <a href={'#' + id} onClick={() => setIsOpen(false)}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <div className="nav-tags" aria-label="Areas of focus">
           <span>Advanced Bionics</span>
@@ -70,33 +127,63 @@ function Navbar() {
 }
 
 function BackgroundVideo() {
+  const reduceMotion = useReducedMotion();
+  const videoRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
+  const [available, setAvailable] = useState(true);
+
   return (
-    <div className="video-stage">
+    <>
       <motion.div
-        className="video-frame"
-        initial={{ opacity: 0, scale: 1.05 }}
+        className="video-stage"
+        initial={reduceMotion ? false : { opacity: 0, scale: 1.05 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 1.8, ease: EASE }}
+        aria-hidden="true"
       >
-        <video
-          className="background-video"
-          src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_215831_c6a8989c-d716-4d8d-8745-e972a2eec711.mp4"
-          autoPlay
-          muted
-          playsInline
-          loop
-          aria-hidden="true"
-        />
+        <div className="video-frame">
+          {!reduceMotion && available && (
+            <video
+              className="background-video"
+              ref={videoRef}
+              src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260508_215831_c6a8989c-d716-4d8d-8745-e972a2eec711.mp4"
+              autoPlay
+              muted
+              playsInline
+              loop
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onError={() => setAvailable(false)}
+            />
+          )}
+        </div>
       </motion.div>
-    </div>
+      {!reduceMotion && available && (
+        <button
+          className="video-toggle"
+          type="button"
+          aria-label={playing ? 'Pause background video' : 'Play background video'}
+          onClick={() => {
+            const video = videoRef.current;
+            if (video.paused) {
+              video.play().catch(() => setPlaying(false));
+            } else {
+              video.pause();
+            }
+          }}
+        >
+          {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+        </button>
+      )}
+    </>
   );
 }
 
 const footerTags = ['Neuromorphic', 'AGI', 'Cybernetics'];
 
-function Footer() {
+function HeroContent() {
   return (
-    <motion.footer
+    <motion.div
       className="hero-footer"
       initial={{ y: 20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
@@ -111,7 +198,7 @@ function Footer() {
             transition={{ delay: 0.6, duration: 0.8, ease: EASE }}
           >
             <span className="eyebrow-dot" />
-            <span>Best digital banking card 2026</span>
+            <span>Digital card concept</span>
           </motion.div>
 
           <motion.h1
@@ -120,7 +207,7 @@ function Footer() {
             transition={{ delay: 0.8, duration: 0.8, ease: EASE }}
           >
             One Card, Zero<br />
-            Limits. Worldwide.
+            Limits.
           </motion.h1>
 
           <motion.div
@@ -138,17 +225,143 @@ function Footer() {
           {footerTags.map((tag) => <span className="footer-tag" key={tag}>{tag}</span>)}
         </div>
       </div>
-    </motion.footer>
+    </motion.div>
   );
 }
 
+const features = [
+  {
+    icon: CreditCard,
+    title: 'One digital card',
+    description: 'Keep your card details and recent activity together so you can find both in one place.',
+  },
+  {
+    icon: Smartphone,
+    title: 'Activity at a glance',
+    description: 'Review purchases by merchant, amount and date to see where your money went.',
+  },
+  {
+    icon: SlidersHorizontal,
+    title: 'Controls within reach',
+    description: 'Find card settings alongside your activity, including the option to pause your card.',
+  },
+];
+
+const steps = [
+  { title: 'Set up your card', description: 'Open the app and follow the setup prompts to get started.' },
+  { title: 'Make a purchase', description: 'Use your card details at an online checkout.' },
+  { title: 'Review your activity', description: 'Check the purchase in your activity feed and manage your card from the same screen.' },
+];
+
+const questions = [
+  {
+    question: 'Can I get a NeuralKinetics card today?',
+    answer: 'The card is currently a concept, and applications are unavailable.',
+  },
+  {
+    question: 'Is there a physical card?',
+    answer: 'The concept shown here is designed around a digital card.',
+  },
+  {
+    question: 'Where could I use the card?',
+    answer: 'The concept focuses on online purchases. Supported merchants, countries and currencies would depend on the final card program.',
+  },
+];
+
 function App() {
+  useEffect(() => {
+    const sectionId = window.location.hash.slice(1);
+    if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: 'instant' });
+  }, []);
+
   return (
-    <main className="hero" id="top">
-      <BackgroundVideo />
+    <MotionConfig reducedMotion="user">
+      <a className="skip-link" href="#top">Skip to content</a>
       <Navbar />
-      <Footer />
-    </main>
+      <main id="top" tabIndex={-1}>
+        <section className="hero" aria-label="NeuralKinetics digital card">
+          <BackgroundVideo />
+          <HeroContent />
+        </section>
+
+        <section className="section-shell content-section" id="features" tabIndex={-1}>
+          <header className="section-heading">
+            <h2>Features</h2>
+            <p>A digital card that puts your purchases and card controls in one place.</p>
+          </header>
+          <ul className="feature-grid">
+            {features.map(({ icon: Icon, title, description }) => (
+              <li className="feature-card" key={title}>
+                <span className="feature-icon"><Icon size={24} aria-hidden="true" /></span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="content-section workflow" id="how-it-works" tabIndex={-1}>
+          <div className="section-shell section-split">
+            <header className="section-heading">
+              <h2>How it works</h2>
+              <p>From card setup to checking your first purchase.</p>
+            </header>
+            <ol className="step-list">
+              {steps.map(({ title, description }) => (
+                <li key={title}><h3>{title}</h3><p>{description}</p></li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="content-section about" id="about" tabIndex={-1}>
+          <div className="section-shell section-split">
+            <h2>About NeuralKinetics</h2>
+            <p className="about-copy">NeuralKinetics explores adaptive technology for everyday life. This concept applies that idea to payments, bringing the information you need to review purchases and manage your card into one simple interface.</p>
+          </div>
+        </section>
+
+        <section className="section-shell section-split content-section" id="faq" tabIndex={-1}>
+          <h2>Frequently asked questions</h2>
+          <div className="faq-list">
+            {questions.map(({ question, answer }) => (
+              <details key={question}>
+                <summary>{question}<Plus size={20} aria-hidden="true" /></summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        {contactEmail && (
+          <section className="content-section about" id="contact" tabIndex={-1}>
+            <div className="section-shell section-split">
+              <h2>Contact</h2>
+              <div>
+                <p>Have a question about the digital card concept?</p>
+                <a className="action-primary contact-link" href={'mailto:' + contactEmail}>Email NeuralKinetics</a>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      <footer className="site-footer">
+        <div className="section-shell site-footer-inner">
+          <a className="brand footer-brand" href="#top" aria-label="NeuralKinetics home">
+            <BrandMark />
+            <span>NeuralKinetics</span>
+          </a>
+          <nav aria-label="Footer navigation">
+            <ul>
+              {navigation.map(({ id, label }) => (
+                <li key={id}><a href={'#' + id}>{label}</a></li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </footer>
+    </MotionConfig>
   );
 }
 

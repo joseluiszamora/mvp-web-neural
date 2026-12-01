@@ -1,6 +1,6 @@
-# NeuralKinetics Hero Landing Page
+# NeuralKinetics
 
-Responsive, full-screen hero landing page built with React 19, Vite, Motion, and plain CSS.
+Responsive digital card concept site built with React 19, Vite, Motion, and CSS.
 
 ## Run locally
 
@@ -8,6 +8,8 @@ Responsive, full-screen hero landing page built with React 19, Vite, Motion, and
 npm install
 npm run dev
 ```
+
+To show the Contact section and its navigation links, set `VITE_CONTACT_EMAIL` to the public contact address in `.env.local`. Restart Vite after changing the value and rebuild for production. The contact link opens the visitor's email app.
 
 For a production build:
 
